@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database import get_db
@@ -16,62 +16,62 @@ router = APIRouter(prefix="/patients", tags=["patients"])
 
 
 @router.get("", response_model=list[PatientRead])
-def list_patients(
+async def list_patients(
     offset: int = 0,
     limit: int = 100,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return PatientService(PatientRepository(db)).list_all(offset=offset, limit=limit)
+    return await PatientService(PatientRepository(db)).list_all(offset=offset, limit=limit)
 
 
 @router.get("/{patient_id}", response_model=PatientRead)
-def get_patient(
+async def get_patient(
     patient_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return PatientService(PatientRepository(db)).get(patient_id)
+    return await PatientService(PatientRepository(db)).get(patient_id)
 
 
 @router.post("", response_model=PatientRead, status_code=201)
-def create_patient(
+async def create_patient(
     data: PatientCreate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return PatientService(PatientRepository(db)).create(data)
+    return await PatientService(PatientRepository(db)).create(data)
 
 
 @router.put("/{patient_id}", response_model=PatientRead)
-def update_patient(
+async def update_patient(
     patient_id: int,
     data: PatientUpdate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return PatientService(PatientRepository(db)).update(patient_id, data)
+    return await PatientService(PatientRepository(db)).update(patient_id, data)
 
 
 @router.delete("/{patient_id}", status_code=204)
-def delete_patient(
+async def delete_patient(
     patient_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> Response:
-    PatientService(PatientRepository(db)).delete(patient_id)
+    await PatientService(PatientRepository(db)).delete(patient_id)
     return Response(status_code=204)
 
 
 @router.get("/{patient_id}/medical-records", response_model=list[MedicalRecordRead])
-def get_patient_history(
+async def get_patient_history(
     patient_id: int,
     offset: int = 0,
     limit: int = 100,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return MedicalRecordService(
+    return await MedicalRecordService(
         MedicalRecordRepository(db),
         PatientRepository(db),
         DoctorRepository(db),

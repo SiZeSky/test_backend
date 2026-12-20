@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database import get_db
@@ -12,48 +12,48 @@ router = APIRouter(prefix="/doctors", tags=["doctors"])
 
 
 @router.get("", response_model=list[DoctorRead])
-def list_doctors(
+async def list_doctors(
     offset: int = 0,
     limit: int = 100,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return DoctorService(DoctorRepository(db)).list_all(offset=offset, limit=limit)
+    return await DoctorService(DoctorRepository(db)).list_all(offset=offset, limit=limit)
 
 
 @router.get("/{doctor_id}", response_model=DoctorRead)
-def get_doctor(
+async def get_doctor(
     doctor_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return DoctorService(DoctorRepository(db)).get(doctor_id)
+    return await DoctorService(DoctorRepository(db)).get(doctor_id)
 
 
 @router.post("", response_model=DoctorRead, status_code=201)
-def create_doctor(
+async def create_doctor(
     data: DoctorCreate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return DoctorService(DoctorRepository(db)).create(data)
+    return await DoctorService(DoctorRepository(db)).create(data)
 
 
 @router.put("/{doctor_id}", response_model=DoctorRead)
-def update_doctor(
+async def update_doctor(
     doctor_id: int,
     data: DoctorUpdate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return DoctorService(DoctorRepository(db)).update(doctor_id, data)
+    return await DoctorService(DoctorRepository(db)).update(doctor_id, data)
 
 
 @router.delete("/{doctor_id}", status_code=204)
-def delete_doctor(
+async def delete_doctor(
     doctor_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> Response:
-    DoctorService(DoctorRepository(db)).delete(doctor_id)
+    await DoctorService(DoctorRepository(db)).delete(doctor_id)
     return Response(status_code=204)

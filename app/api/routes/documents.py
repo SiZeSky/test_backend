@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database import get_db
@@ -14,7 +14,7 @@ from app.services.document import DocumentService
 router = APIRouter(tags=["documents"])
 
 
-def _service(db: Session) -> DocumentService:
+def _service(db: AsyncSession) -> DocumentService:
     return DocumentService(
         DocumentRepository(db),
         PatientRepository(db),
@@ -24,40 +24,40 @@ def _service(db: Session) -> DocumentService:
 
 
 @router.get("/documents", response_model=list[DocumentRead])
-def list_documents(
+async def list_documents(
     offset: int = 0,
     limit: int = 100,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return _service(db).list_all(offset=offset, limit=limit)
+    return await _service(db).list_all(offset=offset, limit=limit)
 
 
 @router.post("/patients/{patient_id}/documents", response_model=DocumentRead, status_code=201)
-def upload_document(
+async def upload_document(
     patient_id: int,
     file: UploadFile = File(...),
     medical_record_id: int | None = Form(None),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return _service(db).upload(patient_id, file, medical_record_id)
+    return await _service(db).upload(patient_id, file, medical_record_id)
 
 
 @router.get("/documents/{document_id}", response_model=DocumentRead)
-def get_document(
+async def get_document(
     document_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return _service(db).get(document_id)
+    return await _service(db).get(document_id)
 
 
 @router.delete("/documents/{document_id}", status_code=204)
-def delete_document(
+async def delete_document(
     document_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> Response:
-    _service(db).delete(document_id)
+    await _service(db).delete(document_id)
     return Response(status_code=204)

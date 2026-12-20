@@ -1,7 +1,7 @@
 import jwt as pyjwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import UnauthorizedError
 from app.core.security import decode_access_token
@@ -12,9 +12,9 @@ from app.repositories.user import UserRepository
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user(
+async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> User:
     if credentials is None:
         raise UnauthorizedError("Missing authentication credentials")
@@ -25,7 +25,7 @@ def get_current_user(
     except (pyjwt.PyJWTError, ValueError, TypeError):
         raise UnauthorizedError("Invalid or expired token")
 
-    user = UserRepository(db).get(user_id)
+    user = await UserRepository(db).get(user_id)
     if user is None or not user.is_active:
         raise UnauthorizedError("User not found or inactive")
     return user

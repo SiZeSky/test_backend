@@ -10,18 +10,18 @@ class AuthService:
     def __init__(self, user_repo: UserRepository) -> None:
         self.user_repo = user_repo
 
-    def register(self, data: UserCreate) -> User:
-        if self.user_repo.get_by_email(data.email):
+    async def register(self, data: UserCreate) -> User:
+        if await self.user_repo.get_by_email(data.email):
             raise EmailAlreadyExists()
         user = User(
             email=data.email,
             hashed_password=hash_password(data.password),
             role=data.role.value,
         )
-        return self.user_repo.create(user)
+        return await self.user_repo.create(user)
 
-    def login(self, email: str, password: str) -> TokenResponse:
-        user = self.user_repo.get_by_email(email)
+    async def login(self, email: str, password: str) -> TokenResponse:
+        user = await self.user_repo.get_by_email(email)
         if user is None or not verify_password(password, user.hashed_password):
             raise InvalidCredentials()
         return TokenResponse(access_token=create_access_token(user.id))

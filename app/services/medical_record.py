@@ -17,35 +17,35 @@ class MedicalRecordService:
         self.patient_repo = patient_repo
         self.doctor_repo = doctor_repo
 
-    def list_all(self, offset: int = 0, limit: int = 100) -> list[MedicalRecord]:
-        return list(self.medical_record_repo.list(offset=offset, limit=limit))
+    async def list_all(self, offset: int = 0, limit: int = 100) -> list[MedicalRecord]:
+        return list(await self.medical_record_repo.list(offset=offset, limit=limit))
 
-    def get(self, record_id: int) -> MedicalRecord:
-        record = self.medical_record_repo.get(record_id)
+    async def get(self, record_id: int) -> MedicalRecord:
+        record = await self.medical_record_repo.get(record_id)
         if record is None:
             raise MedicalRecordNotFound()
         return record
 
-    def get_patient_history(
+    async def get_patient_history(
         self, patient_id: int, offset: int = 0, limit: int = 100
     ) -> list[MedicalRecord]:
-        if self.patient_repo.get(patient_id) is None:
+        if await self.patient_repo.get(patient_id) is None:
             raise PatientNotFound()
-        return self.medical_record_repo.list_by_patient(patient_id, offset=offset, limit=limit)
+        return await self.medical_record_repo.list_by_patient(patient_id, offset=offset, limit=limit)
 
-    def create(self, data: MedicalRecordCreate) -> MedicalRecord:
-        if self.patient_repo.get(data.patient_id) is None:
+    async def create(self, data: MedicalRecordCreate) -> MedicalRecord:
+        if await self.patient_repo.get(data.patient_id) is None:
             raise PatientNotFound()
-        if data.doctor_id is not None and self.doctor_repo.get(data.doctor_id) is None:
+        if data.doctor_id is not None and await self.doctor_repo.get(data.doctor_id) is None:
             raise DoctorNotFound()
-        return self.medical_record_repo.create(MedicalRecord(**data.model_dump()))
+        return await self.medical_record_repo.create(MedicalRecord(**data.model_dump()))
 
-    def update(self, record_id: int, data: MedicalRecordUpdate) -> MedicalRecord:
-        record = self.get(record_id)
+    async def update(self, record_id: int, data: MedicalRecordUpdate) -> MedicalRecord:
+        record = await self.get(record_id)
         payload = data.model_dump(exclude_unset=True)
-        if payload.get("doctor_id") is not None and self.doctor_repo.get(payload["doctor_id"]) is None:
+        if payload.get("doctor_id") is not None and await self.doctor_repo.get(payload["doctor_id"]) is None:
             raise DoctorNotFound()
-        return self.medical_record_repo.update(record, payload)
+        return await self.medical_record_repo.update(record, payload)
 
-    def delete(self, record_id: int) -> None:
-        self.medical_record_repo.delete(self.get(record_id))
+    async def delete(self, record_id: int) -> None:
+        await self.medical_record_repo.delete(await self.get(record_id))

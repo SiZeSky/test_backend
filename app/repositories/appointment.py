@@ -16,19 +16,19 @@ class AppointmentRepository(BaseRepository[Appointment]):
             selectinload(Appointment.patient),
         )
 
-    def get_with_relations(self, id: int) -> Appointment | None:
-        return self.db.scalar(self._with_relations().where(Appointment.id == id))
+    async def get_with_relations(self, id: int) -> Appointment | None:
+        return await self.db.scalar(self._with_relations().where(Appointment.id == id))
 
-    def list_with_relations(self, offset: int = 0, limit: int = 100) -> list[Appointment]:
+    async def list_with_relations(self, offset: int = 0, limit: int = 100) -> list[Appointment]:
         stmt = (
             self._with_relations()
             .order_by(Appointment.start_time)
             .offset(offset)
             .limit(limit)
         )
-        return list(self.db.scalars(stmt).all())
+        return list((await self.db.scalars(stmt)).all())
 
-    def has_conflict(
+    async def has_conflict(
         self,
         doctor_id: int,
         start_time: datetime,
@@ -43,4 +43,4 @@ class AppointmentRepository(BaseRepository[Appointment]):
         )
         if exclude_id is not None:
             stmt = stmt.where(Appointment.id != exclude_id)
-        return self.db.scalar(stmt) is not None
+        return (await self.db.scalar(stmt)) is not None
