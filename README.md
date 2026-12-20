@@ -12,6 +12,8 @@
 - логирование через middleware с `request_id`;
 - интеграция с внешним API (лекарства) через паттерн **Adapter**;
 - S3-хранилище (MinIO) для загрузки файлов (результаты анализов в PDF);
+- **асинхронный стек** (`async/await` во всех слоях);
+- **Docker Compose** для полного стека (PostgreSQL + MinIO + API);
 - Dockerfile, `.env.example`, Swagger UI на `/docs`.
 
 ---
@@ -50,11 +52,11 @@
 ## Технологии
 
 - Python 3.12, FastAPI, uvicorn
-- SQLAlchemy 2.x (sync), PostgreSQL (`psycopg2`)
+- SQLAlchemy 2.x (**async**, `asyncpg` / `aiosqlite`), PostgreSQL
 - Pydantic v2, pydantic-settings
 - bcrypt, PyJWT
-- boto3 (S3 / MinIO)
-- httpx (внешний API)
+- boto3 (S3 / MinIO, через threadpool)
+- httpx (async-клиент для внешнего API)
 
 ---
 
@@ -72,9 +74,24 @@ uvicorn app.main:app --reload
 ```
 
 Для быстрого локального запуска без PostgreSQL можно временно указать SQLite
-в `.env`: `DATABASE_URL=sqlite:///./clinic.db`.
+в `.env`: `DATABASE_URL=sqlite+aiosqlite:///./clinic.db`.
 
-### 2. В Docker
+### 2. Docker Compose (полный стек: PostgreSQL + MinIO + API)
+
+```bash
+docker compose up --build
+```
+
+Поднимает:
+
+- `db` — PostgreSQL 16 (порт `5432`);
+- `minio` — S3-совместимое хранилище (API `9000`, консоль `9001`);
+- `minio-init` — создаёт бакет `clinic-documents`;
+- `api` — FastAPI-приложение (порт `8000`).
+
+Приложение ждёт готовности БД и создания бакета, затем создаёт таблицы и стартует.
+
+### 3. Только приложение в Docker
 
 ```bash
 docker build -t clinic-api .
@@ -83,7 +100,7 @@ docker run --rm -p 8000:8000 --env-file .env clinic-api
 
 > Приложение само создаёт таблицы при старте (`Base.metadata.create_all`).
 
-### 3. Swagger UI
+### 4. Swagger UI
 
 Откройте `http://localhost:8000/docs`.
 

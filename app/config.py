@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     API_V1_PREFIX: str = "/api/v1"
 
-    # Database (PostgreSQL by default, SQLite works for local smoke tests)
-    DATABASE_URL: str = "postgresql+psycopg2://clinic:clinic@localhost:5432/clinic"
+    # Database (async PostgreSQL by default, SQLite works for local smoke tests)
+    DATABASE_URL: str = "postgresql+asyncpg://clinic:clinic@localhost:5432/clinic"
 
     # JWT
     JWT_SECRET_KEY: str = "change-me-in-production-please-use-a-long-random-secret"

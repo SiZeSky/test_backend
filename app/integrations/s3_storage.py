@@ -4,12 +4,17 @@ from typing import BinaryIO
 import boto3
 from botocore.client import Config
 from botocore.exceptions import ClientError
+from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 
 
 class S3Storage:
-    """Adapter around an S3-compatible storage (AWS S3 / MinIO)."""
+    """Adapter around an S3-compatible storage (AWS S3 / MinIO).
+
+    boto3 is synchronous, so its blocking calls are offloaded to a threadpool
+    to keep the async event loop responsive.
+    """
 
     def __init__(
         self,
@@ -32,23 +37,26 @@ class S3Storage:
             ),
         )
 
-    def ensure_bucket(self) -> None:
+    async def ensure_bucket(self) -> None:
         try:
-            self.client.head_bucket(Bucket=self.bucket)
+            await run_in_threadpool(self.client.head_bucket, Bucket=self.bucket)
         except ClientError:
-            self.client.create_bucket(Bucket=self.bucket)
+            await run_in_threadpool(self.client.create_bucket, Bucket=self.bucket)
 
-    def upload_fileobj(self, fileobj: BinaryIO, key: str, content_type: str | None = None) -> str:
+    async def upload_fileobj(self, fileobj: BinaryIO, key: str, content_type: str | None = None) -> str:
         extra_args = {"ContentType": content_type} if content_type else {}
-        self.client.upload_fileobj(fileobj, self.bucket, key, ExtraArgs=extra_args)
+        await run_in_threadpool(
+            self.client.upload_fileobj, fileobj, self.bucket, key, ExtraArgs=extra_args
+        )
         return key
 
-    def delete(self, key: str) -> None:
-        self.client.delete_object(Bucket=self.bucket, Key=key)
+    async def delete(self, key: str) -> None:
+        await run_in_threadpool(self.client.delete_object, Bucket=self.bucket, Key=key)
 
-    def presigned_url(self, key: str, expires_in: int | None = None) -> str:
+    async def presigned_url(self, key: str, expires_in: int | None = None) -> str:
         expires = expires_in or settings.S3_PRESIGNED_URL_EXPIRE_SECONDS
-        return self.client.generate_presigned_url(
+        return await run_in_threadpool(
+            self.client.generate_presigned_url,
             "get_object",
             Params={"Bucket": self.bucket, "Key": key},
             ExpiresIn=expires,

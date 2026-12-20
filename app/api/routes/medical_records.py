@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database import get_db
@@ -13,7 +13,7 @@ from app.services.medical_record import MedicalRecordService
 router = APIRouter(prefix="/medical-records", tags=["medical-records"])
 
 
-def _service(db: Session) -> MedicalRecordService:
+def _service(db: AsyncSession) -> MedicalRecordService:
     return MedicalRecordService(
         MedicalRecordRepository(db),
         PatientRepository(db),
@@ -22,48 +22,48 @@ def _service(db: Session) -> MedicalRecordService:
 
 
 @router.get("", response_model=list[MedicalRecordRead])
-def list_records(
+async def list_records(
     offset: int = 0,
     limit: int = 100,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return _service(db).list_all(offset=offset, limit=limit)
+    return await _service(db).list_all(offset=offset, limit=limit)
 
 
 @router.get("/{record_id}", response_model=MedicalRecordRead)
-def get_record(
+async def get_record(
     record_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return _service(db).get(record_id)
+    return await _service(db).get(record_id)
 
 
 @router.post("", response_model=MedicalRecordRead, status_code=201)
-def create_record(
+async def create_record(
     data: MedicalRecordCreate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return _service(db).create(data)
+    return await _service(db).create(data)
 
 
 @router.put("/{record_id}", response_model=MedicalRecordRead)
-def update_record(
+async def update_record(
     record_id: int,
     data: MedicalRecordUpdate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
-    return _service(db).update(record_id, data)
+    return await _service(db).update(record_id, data)
 
 
 @router.delete("/{record_id}", status_code=204)
-def delete_record(
+async def delete_record(
     record_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> Response:
-    _service(db).delete(record_id)
+    await _service(db).delete(record_id)
     return Response(status_code=204)

@@ -1,7 +1,7 @@
 from typing import Any, Generic, Sequence, TypeVar
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 ModelType = TypeVar("ModelType")
 
@@ -9,29 +9,29 @@ ModelType = TypeVar("ModelType")
 class BaseRepository(Generic[ModelType]):
     model: type[ModelType]
 
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    def get(self, id: int) -> ModelType | None:
-        return self.db.get(self.model, id)
+    async def get(self, id: int) -> ModelType | None:
+        return await self.db.get(self.model, id)
 
-    def list(self, offset: int = 0, limit: int = 100) -> Sequence[ModelType]:
+    async def list(self, offset: int = 0, limit: int = 100) -> Sequence[ModelType]:
         stmt = select(self.model).offset(offset).limit(limit)
-        return self.db.scalars(stmt).all()
+        return (await self.db.scalars(stmt)).all()
 
-    def create(self, obj: ModelType) -> ModelType:
+    async def create(self, obj: ModelType) -> ModelType:
         self.db.add(obj)
-        self.db.commit()
-        self.db.refresh(obj)
+        await self.db.commit()
+        await self.db.refresh(obj)
         return obj
 
-    def update(self, obj: ModelType, data: dict[str, Any]) -> ModelType:
+    async def update(self, obj: ModelType, data: dict[str, Any]) -> ModelType:
         for field, value in data.items():
             setattr(obj, field, value)
-        self.db.commit()
-        self.db.refresh(obj)
+        await self.db.commit()
+        await self.db.refresh(obj)
         return obj
 
-    def delete(self, obj: ModelType) -> None:
-        self.db.delete(obj)
-        self.db.commit()
+    async def delete(self, obj: ModelType) -> None:
+        await self.db.delete(obj)
+        await self.db.commit()

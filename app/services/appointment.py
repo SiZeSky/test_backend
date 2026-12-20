@@ -25,19 +25,19 @@ class AppointmentService:
         self.doctor_repo = doctor_repo
         self.patient_repo = patient_repo
 
-    def list_all(self, offset: int = 0, limit: int = 100) -> list[Appointment]:
-        return self.appointment_repo.list_with_relations(offset=offset, limit=limit)
+    async def list_all(self, offset: int = 0, limit: int = 100) -> list[Appointment]:
+        return await self.appointment_repo.list_with_relations(offset=offset, limit=limit)
 
-    def get(self, appointment_id: int) -> Appointment:
-        appointment = self.appointment_repo.get_with_relations(appointment_id)
+    async def get(self, appointment_id: int) -> Appointment:
+        appointment = await self.appointment_repo.get_with_relations(appointment_id)
         if appointment is None:
             raise AppointmentNotFound()
         return appointment
 
-    def create(self, data: AppointmentCreate) -> Appointment:
+    async def create(self, data: AppointmentCreate) -> Appointment:
         self._validate_times(data.start_time, data.end_time)
-        self._validate_participants(data.doctor_id, data.patient_id)
-        self._ensure_no_conflict(data.doctor_id, data.start_time, data.end_time)
+        await self._validate_participants(data.doctor_id, data.patient_id)
+        await self._ensure_no_conflict(data.doctor_id, data.start_time, data.end_time)
 
         appointment = Appointment(
             doctor_id=data.doctor_id,
@@ -47,11 +47,11 @@ class AppointmentService:
             status=AppointmentStatus.SCHEDULED.value,
             reason=data.reason,
         )
-        created = self.appointment_repo.create(appointment)
-        return self.appointment_repo.get_with_relations(created.id)
+        created = await self.appointment_repo.create(appointment)
+        return await self.appointment_repo.get_with_relations(created.id)
 
-    def update(self, appointment_id: int, data: AppointmentUpdate) -> Appointment:
-        appointment = self.appointment_repo.get(appointment_id)
+    async def update(self, appointment_id: int, data: AppointmentUpdate) -> Appointment:
+        appointment = await self.appointment_repo.get(appointment_id)
         if appointment is None:
             raise AppointmentNotFound()
 
@@ -60,7 +60,7 @@ class AppointmentService:
         start_time = payload.get("start_time", appointment.start_time)
         end_time = payload.get("end_time", appointment.end_time)
         self._validate_times(start_time, end_time)
-        self._ensure_no_conflict(
+        await self._ensure_no_conflict(
             appointment.doctor_id,
             start_time,
             end_time,
@@ -70,31 +70,31 @@ class AppointmentService:
         if "status" in payload and payload["status"] is not None:
             payload["status"] = payload["status"].value
 
-        self.appointment_repo.update(appointment, payload)
-        return self.appointment_repo.get_with_relations(appointment_id)
+        await self.appointment_repo.update(appointment, payload)
+        return await self.appointment_repo.get_with_relations(appointment_id)
 
-    def delete(self, appointment_id: int) -> None:
-        appointment = self.appointment_repo.get(appointment_id)
+    async def delete(self, appointment_id: int) -> None:
+        appointment = await self.appointment_repo.get(appointment_id)
         if appointment is None:
             raise AppointmentNotFound()
-        self.appointment_repo.delete(appointment)
+        await self.appointment_repo.delete(appointment)
 
     def _validate_times(self, start_time: datetime, end_time: datetime) -> None:
         if start_time >= end_time:
             raise InvalidAppointmentTime()
 
-    def _validate_participants(self, doctor_id: int, patient_id: int) -> None:
-        if self.doctor_repo.get(doctor_id) is None:
+    async def _validate_participants(self, doctor_id: int, patient_id: int) -> None:
+        if await self.doctor_repo.get(doctor_id) is None:
             raise DoctorNotFound()
-        if self.patient_repo.get(patient_id) is None:
+        if await self.patient_repo.get(patient_id) is None:
             raise PatientNotFound()
 
-    def _ensure_no_conflict(
+    async def _ensure_no_conflict(
         self,
         doctor_id: int,
         start_time: datetime,
         end_time: datetime,
         exclude_id: int | None = None,
     ) -> None:
-        if self.appointment_repo.has_conflict(doctor_id, start_time, end_time, exclude_id):
+        if await self.appointment_repo.has_conflict(doctor_id, start_time, end_time, exclude_id):
             raise AppointmentTimeConflict()

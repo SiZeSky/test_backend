@@ -19,7 +19,7 @@ class MedicationProvider(ABC):
     """Port for medication data providers (Adapter pattern)."""
 
     @abstractmethod
-    def search(self, query: str, limit: int = 10) -> list[MedicationInfo]:
+    async def search(self, query: str, limit: int = 10) -> list[MedicationInfo]:
         raise NotImplementedError
 
 
@@ -30,11 +30,11 @@ class RxNavMedicationProvider(MedicationProvider):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
 
-    def search(self, query: str, limit: int = 10) -> list[MedicationInfo]:
+    async def search(self, query: str, limit: int = 10) -> list[MedicationInfo]:
         url = f"{self.base_url}/REST/drugs"
         try:
-            with httpx.Client(timeout=self.timeout) as client:
-                response = client.get(url, params={"name": query})
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.get(url, params={"name": query})
                 response.raise_for_status()
                 payload = response.json()
         except httpx.HTTPError as exc:
